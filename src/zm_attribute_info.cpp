@@ -18,6 +18,7 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QPainter>
+#include <QRegularExpression>
 
 #include "zm_attribute_info.h"
 #include "ui_zm_attribute_info.h"
@@ -273,6 +274,7 @@ void zmAttributeInfo::write()
     case deCONZ::ZclSingleFloat:
     case deCONZ::ZclOctedString:
     case deCONZ::ZclCharacterString:
+    case deCONZ::ZclArray:
         ok = getNumericInput();
         break;
 
@@ -576,6 +578,11 @@ void zmAttributeInfo::setAttribute(quint8 endpoint, quint16 clusterId, deCONZ::Z
         buildNumericInput();
         break;
 
+    case deCONZ::ZclArray:
+        buildNumericInput();
+        m_edits.first()->setToolTip(tr("Hex: element type (1 byte), element count (2 bytes, little endian), elements"));
+        break;
+
     default:
         break;
     }
@@ -640,6 +647,7 @@ void zmAttributeInfo::updateEdit()
     case deCONZ::ZclSingleFloat:
     case deCONZ::ZclOctedString:
     case deCONZ::ZclCharacterString:
+    case deCONZ::ZclArray:
         setNumericInput();
         break;
 
@@ -864,6 +872,32 @@ bool zmAttributeInfo::getNumericInput()
                 return true;
             }
             return false;
+        }
+        else if (m_attribute.dataType() == deCONZ::ZclArray)
+        {
+            QString text = edit->text().trimmed();
+            if (text.startsWith(QLatin1String("0x"), Qt::CaseInsensitive))
+            {
+                text = text.mid(2);
+            }
+            text.remove(QLatin1Char(' '));
+
+            static const QRegularExpression hexRe(QStringLiteral("^([0-9a-fA-F]{2})+$"));
+            if (!hexRe.match(text).hasMatch())
+            {
+                return false;
+            }
+
+            const QByteArray data = QByteArray::fromHex(text.toLatin1());
+
+            // header: element type (1 byte) + element count (2 bytes)
+            if (data.size() < 3 || !deCONZ::zclDataBase()->knownDataType(static_cast<quint8>(data.at(0))))
+            {
+                return false;
+            }
+
+            m_attribute.setValue(QVariant(data));
+            return true;
         }
         else if (m_attribute.dataType() == deCONZ::ZclCharacterString)
         {
