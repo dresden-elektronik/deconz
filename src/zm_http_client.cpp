@@ -13,6 +13,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QHostInfo>
 #include <QUrl>
 #include <QVariant>
@@ -528,7 +529,15 @@ static const zmHttpClient::CacheItem *getCacheItem(const QString &path, std::vec
 
     if (i != cache.cend())
     {
-        return &*i;
+        const QFileInfo fi(path);
+        if (fi.exists() &&
+            fi.size() == i->diskSize &&
+            fi.lastModified().toMSecsSinceEpoch() == i->fileMTimeMs)
+        {
+            return &*i;
+        }
+
+        cache.erase(cache.begin() + (i - cache.cbegin()));
     }
 
     QFile f(path);
@@ -539,6 +548,9 @@ static const zmHttpClient::CacheItem *getCacheItem(const QString &path, std::vec
     }
 
     zmHttpClient::CacheItem item;
+    const QFileInfo openedFile(f);
+    item.diskSize = openedFile.size();
+    item.fileMTimeMs = openedFile.lastModified().toMSecsSinceEpoch();
 
     item.content = f.readAll();
 
