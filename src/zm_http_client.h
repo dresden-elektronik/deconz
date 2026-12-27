@@ -38,6 +38,8 @@ public:
         QString lastModified;
         QByteArray content;
         int fileSize = 0;
+        qint64 diskSize = 0;
+        qint64 fileMTimeMs = 0;
     };
 
     explicit zmHttpClient(const QString &serverRoot, std::vector<CacheItem> &cache, QObject *parent = nullptr);
