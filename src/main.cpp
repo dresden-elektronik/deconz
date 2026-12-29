@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <signal.h>
 #include <QCoreApplication>
+#include <QTimer>
 #include <QProcessEnvironment>
 #include <QTextStream>
 #include <QFile>
@@ -27,16 +28,12 @@
 #define MAX_ARGS 32
 
 static char cmdline[2048];
+static volatile sig_atomic_t g_shutdownSignal = 0;
 
-/*! Cleanup after signal.
-    \param signo the signal number
- */
+/*! Record the signal. The Qt event loop performs the shutdown. */
 static void signal_cleanup_handler(int signo)
 {
-    DBG_Printf(DBG_INFO, "shutdown after signal(%d)\n", signo);
-    // normal unix signals are always use return codes: 128 + SIGNUM
-    // we forward this behavior on exit
-    QCoreApplication::exit(128 + signo);
+    g_shutdownSignal = signo;
 }
 
 int main(int argc, char *argv[])
@@ -52,11 +49,6 @@ int main(int argc, char *argv[])
     }
 
 #ifdef PL_UNIX
-    if (signal(SIGKILL, signal_cleanup_handler) == SIG_ERR)
-    {
-        DBG_Printf(DBG_ERROR, "failed to register SIGKILL handler\n");
-    }
-
     if (signal(SIGPIPE, SIG_IGN) == SIG_ERR)
     {
         DBG_Printf(DBG_ERROR, "failed to ignore SIGPIPE handler\n");
@@ -119,6 +111,18 @@ int main(int argc, char *argv[])
         QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 #endif
         zmApp a(argc2, argv2);
+
+        QTimer signalTimer;
+        QObject::connect(&signalTimer, &QTimer::timeout, &a, [&a]() {
+            if (g_shutdownSignal != 0)
+            {
+                const int signo = g_shutdownSignal;
+                g_shutdownSignal = 0;
+                DBG_Printf(DBG_INFO, "shutdown after signal(%d)\n", signo);
+                a.exit(128 + signo);
+            }
+        });
+        signalTimer.start(200);
 
         if (!pidInitialised) // needs to run after app instance created
         {

@@ -2306,7 +2306,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
     {
     case ZM_DID_MAC_ADDRESS:
     {
-        DBG_Assert(length >= 8);
+        if (length < 8)
+            break;
         get_u64_le(data, &u64);
 
         if (isValidMacAddress(u64))
@@ -2399,7 +2400,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
 
                 if (macAddrChanged)
                 {
-                    emit nodeEvent(NodeEvent(NodeEvent::UpdatedNodeAddress, node->data));
+                    NodeInfo *updated = (node == &m_nodes[0]) ? node : &m_nodes[0];
+                    emit nodeEvent(NodeEvent(NodeEvent::UpdatedNodeAddress, updated->data));
                 }
             }
 
@@ -2421,7 +2423,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_NWK_NETWORK_ADDRESS:
-        DBG_Assert(length >= 2);
+        if (length < 2)
+            break;
         get_u16_le(data, &u16);
 
         if (!net.ownAddress().hasNwk() || net.ownAddress().nwk() != u16)
@@ -2448,7 +2451,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_NWK_PANID:
-        DBG_Assert(length >= 2);
+        if (length < 2)
+            break;
         get_u16_le(data, &u16);
         if (net.pan().nwk() != u16)
         {
@@ -2459,7 +2463,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
 
     case ZM_DID_STK_PREDEFINED_PANID:
     {
-        DBG_Assert(length >= 1);
+        if (length < 1)
+            break;
         bool predefined = (data[0] == 1) ? true : false;
         if (net.predefinedPanId() != predefined)
         {
@@ -2470,7 +2475,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_NWK_EXTENDED_PANID:
-        DBG_Assert(length >= 8);
+        if (length < 8)
+            break;
         get_u64_le(data, &u64);
         if (net.pan().ext() != u64)
         {
@@ -2481,8 +2487,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
 
     case ZM_DID_APS_DESIGNED_COORDINATOR:
     {
-        DBG_Assert(length >= 1);
-        DBG_Assert(data[0] == 1 || data[1] == 0);
+        if (length < 1)
+            break;
         auto deviceType = (data[0] == 1) ? deCONZ::Coordinator : deCONZ::Router;
         if (net.deviceType() != deviceType)
         {
@@ -2513,7 +2519,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_APS_CHANNEL_MASK:
-        DBG_Assert(length >= 4);
+        if (length < 4)
+            break;
         get_u32_le(data, &u32);
         if (net.channelMask() != u32)
         {
@@ -2524,7 +2531,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
 
     case ZM_DID_DEV_WATCHDOG_TTL:
     {
-        DBG_Assert(length >= 4);
+        if (length < 4)
+            break;
         // this param is read every 60 seconds
         get_u32_le(data, &u32);
 //        DBG_Printf(DBG_INFO, "Device TTL %u s flags: 0x%X\n", u32, m_deviceWatchdogOk);
@@ -2546,7 +2554,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
 
     case ZM_DID_STK_FRAME_COUNTER:
     {
-        DBG_Assert(length >= 4);
+        if (length < 4)
+            break;
         // this param is read every 60 seconds
         get_u32_le(data, &u32);
         m_frameCounter = processFrameCounter(getParameter(deCONZ::ParamMacAddress), m_frameCounter, u32, m_frameCounterKey);
@@ -2554,7 +2563,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_STK_CURRENT_CHANNEL:
-        DBG_Assert(length >= 1);
+        if (length < 1)
+            break;
         if (net.channel() != data[0])
         {
             net.setChannel(data[0]);
@@ -2564,7 +2574,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_APS_USE_EXTENDED_PANID:
-        DBG_Assert(length >= 8);
+        if (length < 8)
+            break;
         get_u64_le(data, &u64);
         if (net.panAps().ext() != u64)
         {
@@ -2574,7 +2585,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_APS_TRUST_CENTER_ADDRESS:
-        DBG_Assert(length >= 8);
+        if (length < 8)
+            break;
         get_u64_le(data, &u64);
         if (net.trustCenterAddress().ext() != u64)
         {
@@ -2585,7 +2597,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
 
     case ZM_DID_APS_USE_INSECURE_JOIN:
     {
-        DBG_Assert(length >= 1);
+        if (length < 1)
+            break;
         bool useInsecureJoin = (data[0] == 1) ? true : false;
         if (net.useInsecureJoin() != useInsecureJoin)
         {
@@ -2597,7 +2610,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
 
     case ZM_DID_STK_STATIC_NETWORK_ADDRESS:
     {
-        DBG_Assert(length >= 1);
+        if (length < 1)
+            break;
         bool staticAddress = (data[0] == 1) ? true : false;
         if (net.staticAddress() != staticAddress)
         {
@@ -2608,7 +2622,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_STK_NETWORK_KEY:
-        DBG_Assert(length >= 17);
+        if (length < 17)
+            break;
         if (data[0] == 0)
         {
             if (net.networkKey().size() < 16 ||
@@ -2625,7 +2640,8 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
         break;
 
     case ZM_DID_STK_NETWORK_KEY2:
-        DBG_Assert(length == 18);
+        if (length != 18)
+            break;
         // u8 keyIndex
         // u8 sequenceNumber
         // u8[16] key
@@ -2639,7 +2655,7 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
             if (net.networkKey().size() < 16 ||
                 (net.networkKey().size() == 16 && memcmp(net.networkKey().data(), &data[2], 16) != 0))
             {
-                net.setNetworkKey(QByteArray((const char*)&data[1], 16));
+                net.setNetworkKey(QByteArray((const char*)&data[2], 16));
                 updateCount++;
             }
         }
@@ -2786,10 +2802,9 @@ void zmController::readParameterResponse(ZM_State_t status, ZM_DataId_t id, cons
     {
         SimpleDescriptor sd;
 
-        DBG_Assert(length >=  (1 + 8));
         if (length >= (1 + 8)) // min simple descriptor length
         {
-            const auto arr = QByteArray::fromRawData((const char*)&data[1], int(length));
+            const auto arr = QByteArray::fromRawData((const char*)&data[1], int(length) - 1);
             QDataStream stream(arr);
             stream.setByteOrder(QDataStream::LittleEndian);
             sd.readFromStream(stream, 0);
@@ -5716,7 +5731,7 @@ void zmController::onApsdeDataIndication(const deCONZ::ApsDataIndication &ind)
 
                 for (int i = 0; i < listCount; i++)
                 {
-                    if (ind.asdu().size() >= ((i + 1) * NeighEntrySize) + 4)
+                    if (ind.asdu().size() >= ((i + 1) * NeighEntrySize) + 5)
                     {
                         zmNeighbor neib(p, NeighEntrySize);
                         neib.setLastSeen(m_steadyTimeRef);

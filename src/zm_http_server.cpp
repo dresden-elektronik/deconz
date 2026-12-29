@@ -441,6 +441,7 @@ HttpServer::HttpServer(QObject *parent) :
     }
 
     U_memset(&d->httpsSock, 0, sizeof(d->httpsSock));
+    d->httpsSock.tcp.fd = -1;
 
     U_thread_create(&d->thread, httpThreadFunc, d);
 
