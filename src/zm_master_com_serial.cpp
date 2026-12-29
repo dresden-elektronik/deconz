@@ -333,18 +333,19 @@ static void PL_Thread0()
 
                         if (rxa == rxb)
                         {
-                            maxsize = sizeof(plThread->rxbuf);
+                            maxsize = sizeof(plThread->rxbuf) - 1;
                         }
                         else
                         {
-                            for (;(rxb + 1) != rxa; rxb++)
+                            const unsigned used = rxb - rxa;
+                            if (used < sizeof(plThread->rxbuf))
                             {
-                                maxsize++;
-                                if (maxsize == sizeof(plThread->rxbuf))
-                                        break;
+                                maxsize = sizeof(plThread->rxbuf) - used - 1;
+                            }
 
-                                if (maxsize == 128)
-                                    break;
+                            if (maxsize > 128)
+                            {
+                                maxsize = 128;
                             }
 
                             M_ASSERT(maxsize <= sizeof(plThread->rxbuf));
@@ -673,7 +674,7 @@ static int PL_Write(const void *buf, int size)
             do
             {
                 err = 0;
-                n = write(platform.fd, buf, size);
+                n = write(platform.fd, dat, size);
 
                 if (n < 0)
                 {

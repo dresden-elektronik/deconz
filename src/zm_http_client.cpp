@@ -602,6 +602,11 @@ int zmHttpClient::handleHttpFileRequest(const QHttpRequestHeader &hdr)
     QUrl url (hdr.path());
     QString path = url.path();
 
+    if (path.contains(QLatin1String("..")))
+    {
+        path = QLatin1String("/index.html");
+    }
+
     const char *contentType = nullptr; // supported or 404
     bool isPwa = false;
 
@@ -653,6 +658,20 @@ int zmHttpClient::handleHttpFileRequest(const QHttpRequestHeader &hdr)
     }
 
 //    DBG_Printf(DBG_HTTP, "HTTP client GET %s\n", qPrintable(path));
+
+    if (!m_serverRoot.isEmpty())
+    {
+        const QString resolved = QDir::cleanPath(path);
+        const QString root = QDir::cleanPath(m_serverRoot);
+        if (resolved != root && !resolved.startsWith(root + QLatin1Char('/')))
+        {
+            path = root + QLatin1String("/index.html");
+        }
+        else
+        {
+            path = resolved;
+        }
+    }
 
     QFile f(path);
 
@@ -821,7 +840,7 @@ int zmHttpClient::handleHttpFileRequest(const QHttpRequestHeader &hdr)
         QString str = QString("<html><head></head><body>"
                     "<h1>This is not the page you are looking for</h1>"
                     "<p>The file %1 couldn't be found.</p>"
-                    "</body></html>").arg(hdr.path());
+                    "</body></html>").arg(QString(hdr.path()).toHtmlEscaped());
 
         stream << "HTTP/1.1 404 Not Found\r\n";
         stream << "Content-Type: text/html\r\n";
